@@ -1,0 +1,139 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile and language preference for Yahya Logistics.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "role": { "type": "string", "enum": ["customer", "driver", "admin"] },
+        "preferredLang": { "type": "string", "enum": ["en", "ar", "fr", "es"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "role", "preferredLang", "createdAt", "updatedAt"]
+    },
+    "Shipment": {
+      "title": "Shipment",
+      "description": "Customer logistics order with route, cost estimation, payment reference, and assembly status.",
+      "type": "object",
+      "properties": {
+        "trackingCode": { "type": "string", "maxLength": 16, "pattern": "^YL-[0-9]{6}$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "maxLength": 100 },
+        "serviceTier": { "type": "string", "enum": ["express", "freight", "assembly"] },
+        "status": { "type": "string", "enum": ["confirmed", "picked_up", "in_transit", "out_for_delivery", "delivered"] },
+        "originCity": { "type": "string", "maxLength": 120 },
+        "destinationCity": { "type": "string", "maxLength": 120 },
+        "originAddress": { "type": "string", "maxLength": 200 },
+        "destinationAddress": { "type": "string", "maxLength": 200 },
+        "distanceKm": { "type": "number" },
+        "weightKg": { "type": "number" },
+        "assemblyRequired": { "type": "boolean" },
+        "assemblyPackage": { "type": "string", "maxLength": 80 },
+        "estimatedCostGbp": { "type": "number" },
+        "paymentStatus": { "type": "string", "enum": ["paid", "pending"] },
+        "paymentRef": { "type": "string", "maxLength": 40 },
+        "driverId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "driverName": { "type": "string", "maxLength": 100 },
+        "progressPct": { "type": "number" },
+        "etaMinutes": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "trackingCode",
+        "ownerId",
+        "customerName",
+        "serviceTier",
+        "status",
+        "originCity",
+        "destinationCity",
+        "originAddress",
+        "destinationAddress",
+        "distanceKm",
+        "weightKg",
+        "assemblyRequired",
+        "assemblyPackage",
+        "estimatedCostGbp",
+        "paymentStatus",
+        "paymentRef",
+        "driverId",
+        "driverName",
+        "progressPct",
+        "etaMinutes",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PushNotification": {
+      "title": "PushNotification",
+      "description": "Automated shipment and status push notification record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "shipmentId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "trackingCode": { "type": "string", "maxLength": 16, "pattern": "^YL-[0-9]{6}$" },
+        "title": { "type": "string", "maxLength": 120 },
+        "message": { "type": "string", "maxLength": 280 },
+        "channel": { "type": "string", "enum": ["order", "driver", "payment", "system"] },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "shipmentId", "trackingCode", "title", "message", "channel", "read", "createdAt"]
+    },
+    "DriverUnit": {
+      "title": "DriverUnit",
+      "description": "Active fleet unit managed by administrators for live route telemetry.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 100 },
+        "vehicle": { "type": "string", "maxLength": 100 },
+        "plateNumber": { "type": "string", "maxLength": 24 },
+        "status": { "type": "string", "enum": ["active", "en_route", "assembling", "standby"] },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "currentCity": { "type": "string", "maxLength": 80 },
+        "activeTrackingCode": { "type": "string", "maxLength": 16 },
+        "rating": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "vehicle", "plateNumber", "status", "lat", "lng", "currentCity", "activeTrackingCode", "rating", "updatedAt"]
+    },
+    "AdminGrant": {
+      "title": "AdminGrant",
+      "description": "Trusted administrator grant document keyed by UID.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 160 },
+        "grantedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "grantedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles keyed by Firebase Auth UID."
+    },
+    "/shipments/{shipmentId}": {
+      "schema": { "$ref": "#/entities/Shipment" },
+      "description": "Logistics orders and delivery/assembly tracking documents."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/PushNotification" },
+      "description": "Push notification alerts scoped to shipment owners."
+    },
+    "/drivers/{driverId}": {
+      "schema": { "$ref": "#/entities/DriverUnit" },
+      "description": "Fleet driver telemetry managed by administrators."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminGrant" },
+      "description": "Server-verified administrator access list."
+    }
+  }
+}

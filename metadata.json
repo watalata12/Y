@@ -1,0 +1,6 @@
+{
+  "name": "Yahya Logistics Ltd",
+  "description": "Comprehensive logistics, real-time package tracking, delivery & assembly booking, fleet telemetry, analytics dashboard, and 30-second video advert studio for Yahya Logistics Ltd.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

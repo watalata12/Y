@@ -1,0 +1,257 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global hardened primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'mohammedjabbar78699@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Validation Blueprint: UserProfile
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'preferredLang', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'role', 'preferredLang', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.role in ['customer', 'driver', 'admin']
+        && data.preferredLang in ['en', 'ar', 'fr', 'es']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: Shipment
+    function isValidShipment(data) {
+      return data.keys().hasAll([
+          'trackingCode', 'ownerId', 'customerName', 'serviceTier', 'status',
+          'originCity', 'destinationCity', 'originAddress', 'destinationAddress',
+          'distanceKm', 'weightKg', 'assemblyRequired', 'assemblyPackage',
+          'estimatedCostGbp', 'paymentStatus', 'paymentRef', 'driverId', 'driverName',
+          'progressPct', 'etaMinutes', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'trackingCode', 'ownerId', 'customerName', 'serviceTier', 'status',
+          'originCity', 'destinationCity', 'originAddress', 'destinationAddress',
+          'distanceKm', 'weightKg', 'assemblyRequired', 'assemblyPackage',
+          'estimatedCostGbp', 'paymentStatus', 'paymentRef', 'driverId', 'driverName',
+          'progressPct', 'etaMinutes', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.trackingCode is string && data.trackingCode.size() >= 4 && data.trackingCode.size() <= 16
+        && data.trackingCode.matches('^YL-[0-9]{6}$')
+        && isValidId(data.ownerId)
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100
+        && data.serviceTier in ['express', 'freight', 'assembly']
+        && data.status in ['confirmed', 'picked_up', 'in_transit', 'out_for_delivery', 'delivered']
+        && data.originCity is string && data.originCity.size() >= 1 && data.originCity.size() <= 120
+        && data.destinationCity is string && data.destinationCity.size() >= 1 && data.destinationCity.size() <= 120
+        && data.originAddress is string && data.originAddress.size() >= 1 && data.originAddress.size() <= 200
+        && data.destinationAddress is string && data.destinationAddress.size() >= 1 && data.destinationAddress.size() <= 200
+        && data.distanceKm is number && data.distanceKm >= 0 && data.distanceKm <= 25000
+        && data.weightKg is number && data.weightKg >= 0.1 && data.weightKg <= 50000
+        && data.assemblyRequired is bool
+        && data.assemblyPackage is string && data.assemblyPackage.size() <= 80
+        && data.estimatedCostGbp is number && data.estimatedCostGbp >= 1 && data.estimatedCostGbp <= 500000
+        && data.paymentStatus in ['paid', 'pending']
+        && data.paymentRef is string && data.paymentRef.size() <= 40
+        && isValidId(data.driverId)
+        && data.driverName is string && data.driverName.size() >= 1 && data.driverName.size() <= 100
+        && data.progressPct is number && data.progressPct >= 0 && data.progressPct <= 100
+        && data.etaMinutes is number && data.etaMinutes >= 0 && data.etaMinutes <= 100000
+        && data.notes is string && data.notes.size() <= 300
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: PushNotification
+    function isValidNotification(data) {
+      return data.keys().hasAll(['ownerId', 'shipmentId', 'trackingCode', 'title', 'message', 'channel', 'read', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'shipmentId', 'trackingCode', 'title', 'message', 'channel', 'read', 'createdAt'])
+        && isValidId(data.ownerId)
+        && isValidId(data.shipmentId)
+        && data.trackingCode is string && data.trackingCode.size() >= 4 && data.trackingCode.size() <= 16
+        && data.trackingCode.matches('^YL-[0-9]{6}$')
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 280
+        && data.channel in ['order', 'driver', 'payment', 'system']
+        && data.read is bool
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: DriverUnit
+    function isValidDriverUnit(data) {
+      return data.keys().hasAll(['name', 'vehicle', 'plateNumber', 'status', 'lat', 'lng', 'currentCity', 'activeTrackingCode', 'rating', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'vehicle', 'plateNumber', 'status', 'lat', 'lng', 'currentCity', 'activeTrackingCode', 'rating', 'updatedAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.vehicle is string && data.vehicle.size() >= 1 && data.vehicle.size() <= 100
+        && data.plateNumber is string && data.plateNumber.size() >= 1 && data.plateNumber.size() <= 24
+        && data.status in ['active', 'en_route', 'assembling', 'standby']
+        && data.lat is number && data.lat >= -90 && data.lat <= 90
+        && data.lng is number && data.lng >= -180 && data.lng <= 180
+        && data.currentCity is string && data.currentCity.size() >= 1 && data.currentCity.size() <= 80
+        && data.activeTrackingCode is string && data.activeTrackingCode.size() <= 16
+        && data.rating is number && data.rating >= 1 && data.rating <= 5
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: AdminGrant
+    function isValidAdminGrant(data) {
+      return data.keys().hasAll(['email', 'grantedAt'])
+        && data.keys().hasOnly(['email', 'grantedAt'])
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.grantedAt is timestamp;
+    }
+
+    // Collection: /users/{userId}
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().role == 'customer'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            request.auth.uid == userId
+            && incoming().role == existing().role
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'preferredLang', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // Collection: /shipments/{shipmentId}
+    match /shipments/{shipmentId} {
+      allow get: if isSignedIn()
+        && isValidId(shipmentId)
+        && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn()
+        && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(shipmentId)
+        && isValidShipment(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(shipmentId)
+        && isValidShipment(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().trackingCode == existing().trackingCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().ownerId == request.auth.uid
+            && existing().status != 'delivered'
+            && (
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'progressPct', 'etaMinutes', 'notes', 'updatedAt']) ||
+              incoming().diff(existing()).affectedKeys().hasOnly(['paymentStatus', 'paymentRef', 'updatedAt'])
+            )
+          )
+        );
+      allow delete: if isAdmin() && isValidId(shipmentId);
+    }
+
+    // Collection: /notifications/{notificationId}
+    match /notifications/{notificationId} {
+      allow get: if isSignedIn()
+        && isValidId(notificationId)
+        && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn()
+        && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(notificationId)
+        && isValidNotification(incoming())
+        && (isAdmin() || incoming().ownerId == request.auth.uid)
+        && incoming().createdAt == request.time
+        && (
+          exists(/databases/$(database)/documents/shipments/$(incoming().shipmentId)) ||
+          existsAfter(/databases/$(database)/documents/shipments/$(incoming().shipmentId))
+        );
+      allow update: if isVerifiedUser()
+        && isValidId(notificationId)
+        && isValidNotification(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().shipmentId == existing().shipmentId
+        && incoming().trackingCode == existing().trackingCode
+        && incoming().createdAt == existing().createdAt
+        && (
+          isAdmin() ||
+          (
+            existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['read'])
+          )
+        );
+      allow delete: if isSignedIn()
+        && isValidId(notificationId)
+        && (resource.data.ownerId == request.auth.uid || isAdmin());
+    }
+
+    // Collection: /drivers/{driverId}
+    match /drivers/{driverId} {
+      allow get: if isSignedIn() && isValidId(driverId);
+      allow list: if isSignedIn()
+        && (isAdmin() || resource.data.status in ['active', 'en_route', 'assembling', 'standby']);
+      allow create: if isAdmin()
+        && isValidId(driverId)
+        && isValidDriverUnit(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(driverId)
+        && isValidDriverUnit(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(driverId);
+    }
+
+    // Collection: /admins/{userId}
+    match /admins/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isAdmin()
+        && isValidId(userId)
+        && isValidAdminGrant(incoming())
+        && incoming().grantedAt == request.time;
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+  }
+}

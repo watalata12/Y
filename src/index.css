@@ -1,0 +1,128 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Outfit', system-ui, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Deep Midnight Sapphire & Burnished Gold — sleek, rich, calm backdrop */
+.yahya-royal-canvas {
+  background-color: #f8f6f0;
+  background-image:
+    radial-gradient(circle at 50% 44%, rgba(217, 155, 38, 0.12) 0%, transparent 56%),
+    radial-gradient(circle at 12% 16%, rgba(30, 64, 175, 0.08) 0%, transparent 45%),
+    linear-gradient(155deg, #fbfaf7 0%, #f5f1e6 52%, #edf2f8 100%);
+}
+
+.dark .yahya-royal-canvas {
+  background-color: #051129;
+  background-image:
+    radial-gradient(circle at 50% 46%, rgba(212, 165, 42, 0.12) 0%, rgba(19, 58, 126, 0.24) 38%, transparent 70%),
+    radial-gradient(circle at 15% 15%, rgba(29, 78, 216, 0.14) 0%, transparent 46%),
+    radial-gradient(circle at 86% 84%, rgba(180, 125, 24, 0.12) 0%, transparent 48%),
+    linear-gradient(155deg, #040d21 0%, #091d42 48%, #040c1f 100%);
+}
+
+.yahya-dot-matrix {
+  background-image: radial-gradient(rgba(180, 125, 24, 0.12) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.dark .yahya-dot-matrix {
+  background-image: radial-gradient(rgba(234, 197, 94, 0.1) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* Soft centered emblem scrim so background stays rich and foreground stays razor-sharp */
+.yahya-backdrop-scrim {
+  background: radial-gradient(
+    circle at 50% 48%,
+    rgba(248, 246, 240, 0.34) 0%,
+    rgba(248, 246, 240, 0.56) 62%,
+    rgba(241, 245, 249, 0.72) 100%
+  );
+}
+
+.dark .yahya-backdrop-scrim {
+  background: radial-gradient(
+    circle at 50% 48%,
+    rgba(5, 17, 41, 0.28) 0%,
+    rgba(5, 17, 41, 0.62) 60%,
+    rgba(4, 12, 31, 0.82) 100%
+  );
+}
+
+/* Burnished solid gold lettering — rich and refined */
+.gold-shimmer {
+  color: #9a5b08;
+  text-shadow: 0 1px 1px rgba(255, 255, 255, 0.85);
+}
+
+.dark .gold-shimmer {
+  color: #f5d16d;
+  text-shadow:
+    0 2px 5px rgba(2, 8, 23, 0.92),
+    0 0 14px rgba(212, 165, 42, 0.28);
+}
+
+.gold-y-halo {
+  background: radial-gradient(
+    circle at center,
+    rgba(217, 165, 38, 0.2) 0%,
+    rgba(180, 125, 24, 0.08) 38%,
+    rgba(23, 62, 132, 0.12) 62%,
+    transparent 76%
+  );
+}
+
+/* Clean high-contrast floating typography */
+.dark .float-text {
+  text-shadow:
+    0 1px 4px rgba(2, 8, 23, 0.95),
+    0 0 12px rgba(4, 13, 33, 0.88);
+}
+
+html:not(.dark) .float-text {
+  text-shadow:
+    0 1px 2px rgba(255, 255, 255, 0.95),
+    0 0 10px rgba(255, 253, 245, 0.9);
+}
+
+button, a, select, input {
+  touch-action: manipulation;
+}
+
+.pb-safe {
+  padding-bottom: max(0.45rem, env(safe-area-inset-bottom));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
